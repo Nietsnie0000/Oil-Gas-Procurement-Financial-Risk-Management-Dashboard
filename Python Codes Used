@@ -1,0 +1,331 @@
+import streamlit as st
+from PIL import Image
+import pandas as pd
+import time
+import matplotlib.pyplot as plt
+import numpy as np
+import yfinance as yf
+import codecs
+import base64
+import os
+
+
+def set_background_image(image_file):
+    """
+    Set a background image for the Streamlit app
+    """
+    try:
+        # Check if file exists
+        if not os.path.exists(image_file):
+            st.error(f"Background image not found: {image_file}")
+            st.info(
+                "Please make sure 'Color for Korati App Background Image 1.webp' is in the same folder as this script")
+            return False
+
+        # Read and encode the image
+        with open(image_file, "rb") as f:
+            img_data = f.read()
+        b64_encoded = base64.b64encode(img_data).decode()
+
+        # Apply the background CSS
+        st.markdown(
+            f"""
+            <style>
+            .stApp {{
+                background-image: url("data:image/webp;base64,{b64_encoded}");
+                background-size: cover;
+                background-position: center;
+                background-repeat: no-repeat;
+                background-attachment: fixed;
+            }}
+
+            /* Optional: Add a slight overlay for better text readability */
+            .main .block-container {{
+                background-color: rgba(255, 255, 255, 0.9);
+                border-radius: 10px;
+                padding: 2rem;
+                margin-top: 2rem;
+                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            }}
+            </style>
+            """,
+            unsafe_allow_html=True
+        )
+        return True
+    except Exception as e:
+        st.error(f"Error setting background image: {e}")
+        return False
+
+
+# Set the background image
+image_path = r"C:\Users\patri\Downloads\ActualColorForKoratiApp.jpg"
+background_set = set_background_image(image_path)
+
+st.header("Korati App")
+
+if 'response_given' not in st.session_state:
+    st.session_state.response_given = False
+
+Chatbot1 = st.chat_message("Niet")
+
+with Chatbot1:
+    st.write("Welcome to Korati! How can we help you today?")
+    Response = st.chat_input("Message")
+    if Response:
+        st.session_state.response_given = True
+
+    if st.session_state.response_given:
+        Choices = ['FAQ', 'Times of Operation', 'Phone Number', 'Email']
+        Pick = st.radio("Pick your options below", options=Choices)
+
+        if Pick == 'Email':
+            st.write("Our email is koratidues@hotmail.com")
+
+        if Pick == 'Phone Number':
+            st.write("Our phone number is (475) 293- 9492")
+
+        if Pick == 'Times of Operation':
+            st.write("Our times of operation is from 9AM-6PM (GMT) on Mondays through Fridays.")
+
+calculator = ["Oil Price Levels", "Fuel Surcharge Changes", "Freight/Shipping Delays", "Interest Rates/Import Duty", "Currency Volatility"]
+choose = st.sidebar.selectbox("Calculator", calculator)
+
+if choose == "Oil Price Levels":
+    st.sidebar.subheader("Calculator for Oil Price Levels")
+    st.sidebar.date_input("Current Date")
+    CurrentPurchasePrice = 94.39
+    TargetPurchasePrice = st.sidebar.number_input("Enter the target purchase amount:")
+    Difference = CurrentPurchasePrice-TargetPurchasePrice
+    if TargetPurchasePrice:
+        st.sidebar.metric("Price difference will be", "$" + str(Difference))
+
+elif choose == "Fuel Surcharge Changes":
+    st.sidebar.subheader("Calculator for Fuel Surcharge Changes")
+    st.sidebar.date_input("Current Date")
+    TargetFuelPrice = st.sidebar.number_input("Enter the target fuel price for your company's budget:")
+    if TargetFuelPrice:
+        FuelDoc = pd.read_excel(r"C:\Users\patri\Downloads\fuel_surcharge.xlsx")
+        Confidence = st.sidebar.slider("Select the confidence at which you'd want it:", 50, 90, 95)
+        MeanFuel = FuelDoc.mean(numeric_only=True)
+        if Confidence:
+            st.sidebar.write("Your total will be", TargetFuelPrice/MeanFuel * Confidence)
+
+elif choose == "Freight/Shipping Delays":
+    st.sidebar.subheader("Calculator for Freight/Shipping Delays")
+    st.sidebar.date_input("Current Date")
+    FreightDelayAmount = st.sidebar.number_input("What is the most your company can expense due to oil shipment delays:")
+    if FreightDelayAmount:
+        value2 = 12.80 / 30
+        withweather = value2 * 2
+        st.sidebar.write("That may potentially cost the company", "$" + str(withweather * FreightDelayAmount/94.39))
+
+
+elif choose == "Interest Rates/Import Duty":
+    st.sidebar.subheader("Calculator for Interest Rates and Import Duty ")
+    st.sidebar.date_input("Current Date")
+    InterestRateAmount = st.sidebar.number_input("Enter the cost for your oil:")
+    if InterestRateAmount:
+        CountryofOrigin = ["EU", "USA"]
+        choose2 = st.sidebar.selectbox("Select the country or region of origin:", CountryofOrigin)
+        if choose2 == "EU":
+            EUValue = InterestRateAmount + 0.0403 * 100
+            st.sidebar.write("The total cost for oil shipment including interest rates will be", "$" + str(EUValue))
+        elif choose2 == "USA":
+            USAValue = InterestRateAmount + 0.0473 * 100
+            st.sidebar.write("The total cost for oil shipment including interest rates will be", "$" + str(USAValue))
+
+
+elif choose == "Currency Volatility":
+    st.sidebar.subheader("Calculator for Currency Volatility")
+    st.sidebar.date_input("Current Date")
+    CurrencyUse = ["EURO", "CNY", "MYR", "ZAR"]
+    choose3 = st.sidebar.selectbox("Select the currency of use for oil purchase:", CurrencyUse)
+    if choose3 == "EURO":
+        EuroValue = 81.45
+        st.sidebar.metric(label="Total cost in EURO will be:", value=f"${EuroValue:.2f}")
+    if choose3 == "CNY":
+        CNYValue = 671.37
+        st.sidebar.metric(label="Total cost in CNY will be:", value=f"${CNYValue:.2f}")
+    if choose3 == "MYR":
+        MYRValue = 389.88
+        st.sidebar.metric(label="Total cost in MYR will be:", value=f"${MYRValue:.2f}")
+    if choose3 == "ZAR":
+        ZARValue = 1612.64
+        st.sidebar.metric(label="Total cost in ZAR will be:", value=f"${ZARValue:.2f}")
+
+Notify = st.sidebar.toggle("Notify Me")
+if Notify:
+    NotifyBy = st.sidebar.radio("Notify me by:", ["Email", "Phone Number"])
+    if "Email" in NotifyBy:
+        TxtEmail = st.sidebar.text_input("Enter your email below")
+        if TxtEmail:
+            st.sidebar.success("Great! You will now receive email notifications sent to the following address")
+    if "Phone Number" in NotifyBy:
+        TxtPhone = st.sidebar.text_input("Enter your phone number below")
+        if TxtPhone:
+            st.sidebar.success("Great! You will now receive text messages on your phone")
+
+
+
+
+
+tab1, tab2, tab3, tab4, tab5 = st.tabs(["🛢️ Oil Price Levels", "⛽ Fuel Surcharge Changes", "🚢 Freight/Shipping Delays", "📄 Interest Rates/Import Duty", "💵 FX Volatility"])
+
+with tab1:
+    OilPrice = pd.read_excel(r"C:\Users\patri\Downloads\oil_prices.xlsx")
+    st.table(OilPrice)
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.write("Oil price changes for Brent per month")
+        st.line_chart(OilPrice, x='Month', y='Brent_USD_per_Barrel')
+
+        volatility_value = 94.39/12
+        st.metric(label="Volatility", value=f"{volatility_value:.2f}%", delta="-1.5%")
+
+    with col2:
+        st.write("Oil price changes for WTI per month")
+        st.line_chart(OilPrice, x='Month', y='WTI_USD_per_Barrel')
+
+        forecast = 94.39/1.5
+        st.metric(label="Forecast Change", value=f"{forecast:.2f}%", delta="18.5%")
+
+
+with tab2:
+    FuelSurcharge = pd.read_excel(r"C:\Users\patri\Downloads\fuel_surcharge.xlsx")
+    st.table(FuelSurcharge)
+    st.line_chart(FuelSurcharge, x='Month')
+
+    with st.form("Click to find how to minimize fuel charges"):
+        st.write("Objective: Minimize Fuel Charges")
+        st.number_input("Amount:")
+
+        submitted = st.form_submit_button("Submit")
+        if submitted:
+            st.write("Click the button to download Optimization Excel File. Here it will have proper solutions utilizing formulas and solver")
+
+
+with tab3:
+    FreightShipDelay = pd.read_excel(r"C:\Users\patri\Downloads\freight_delays.xlsx")
+    st.table(FreightShipDelay)
+    st.line_chart(FreightShipDelay, x='Month')
+    value1 = 1.2900/12.800 * 100
+
+    coli1, coli2 = st.columns(2)
+
+    with coli1:
+        st.metric(label="Chance of Delay", value=f"{value1:.2f}%", delta="1.25%")
+        st.write("Rate your delivery experience:")
+        mapping = ["one", "two", "three", "four", "five"]
+        selected = st.feedback("stars")
+        if selected is not None:
+            st.markdown(f"You selected {mapping[selected]} stars.")
+
+    with coli2:
+        st.write("Confidence Interval of Weather Influencing Shipping Times:")
+        Confidence1 = st.slider("Confidence Level:", 50, 90, 95)
+        value2 = 12.80/30
+        withweather = value2 * 2
+        Confidence1Total = Confidence1 * withweather
+        st.metric("Weather Influencing Shipping Times Estimate", value=Confidence1Total, delta="-4.25%")
+
+with tab4:
+    InterestRates = pd.read_excel(r"C:\Users\patri\Downloads\interest_duty.xlsx")
+    st.table(InterestRates)
+
+    cole1, cole2 = st.columns(2)
+    with cole1:
+        st.write("Scatter Plot and Correlation for Interest Rates and Import Duty")
+        st.scatter_chart(InterestRates, x='Month')
+
+    with cole2:
+        st.write("Line Chart for Interest Rates and Import Duty Averages")
+        st.line_chart(InterestRates, x='Month')
+
+    newsloading = "Loading the link for news, give it a few seconds"
+    my_bar = st.progress(0, text=newsloading)
+
+    for percent_complete in range(100):
+        time.sleep(0.01)
+        my_bar.progress(percent_complete + 1, text=newsloading)
+    time.sleep(1)
+    my_bar.empty()
+
+    newslink = st.button("Click to go to news link")
+    if newslink:
+        st.write("Go to: https://opecfund.org/ for information regarding change in interest rates and import duty")
+
+with tab5:
+    coll1, coll2 = st.columns(2)
+    with coll1:
+        st.subheader("Currency Comparison for EURO")
+        data = yf.download("EURUSD=X", auto_adjust=False)
+        print(data['Adj Close'])
+        st.dataframe(data)
+
+        data.columns = ["_".join(col).strip() if isinstance(col, tuple) else col for col in data.columns]
+        print(data.columns)
+
+        if isinstance(data.columns, pd.MultiIndex):
+            data = data["Adj Close"]
+
+        st.line_chart(data)
+
+        st.subheader("Currency for MYR")
+        data4 = yf.download("MYR=X", auto_adjust=False)
+        print(data4['Adj Close'])
+        st.dataframe(data4)
+
+        data4.columns = ["_".join(col).strip() if isinstance(col, tuple) else col for col in data4.columns]
+        print(data4.columns)
+
+        if isinstance(data4.columns, pd.MultiIndex):
+            data3 = data4["Adj Close"]
+
+        st.line_chart(data4)
+
+    with coll2:
+        st.subheader("Currency Comparison for CNY")
+        data2 = yf.download("CNY=X", auto_adjust=False)
+        print(data2['Adj Close'])
+        st.dataframe(data2)
+
+        data2.columns = ["_".join(col).strip() if isinstance(col, tuple) else col for col in data.columns]
+        print(data2.columns)
+
+        if isinstance(data2.columns, pd.MultiIndex):
+            data2 = data2["Adj Close"]
+
+        st.line_chart(data2)
+
+        st.subheader("Currency for ZAR")
+        data3 = yf.download("ZAR=X", auto_adjust=False)
+        print(data3['Adj Close'])
+        st.dataframe(data3)
+
+        data3.columns = ["_".join(col).strip() if isinstance(col, tuple) else col for col in data.columns]
+        print(data3.columns)
+
+        if isinstance(data3.columns, pd.MultiIndex):
+            data3 = data3["Adj Close"]
+
+        st.line_chart(data3)
+
+    AvgCurrencyExc = 1.16+7.1+4.21+17.41 / 4
+    st.metric(label="Average Currency Exchange Rate", value=AvgCurrencyExc, delta="0.88")
+
+Optimization = pd.read_excel(r"C:\Users\patri\Downloads\OptimizationsFromStreamlit.xlsx")
+with open(r"C:\Users\patri\Downloads\OptimizationsFromStreamlit (1).xlsx", "rb") as file:
+    excel_data = file.read()
+
+st.sidebar.download_button(
+    label="Download Optimization Excel File",
+    data=excel_data,
+    file_name="OptimizationsFromStreamlit (1).xlsx",
+    mime="application/vnd.ms-excel"
+)
+
+
+
+#Codes written from SQL/RStudio will probably be placed here once everything else is finished
